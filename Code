@@ -1,0 +1,1088 @@
+# ============================================================
+# TITANIC DATASET
+# DATA CLEANING AND EXPLORATORY DATA ANALYSIS (EDA)
+# ============================================================
+
+
+# ============================================================
+# 1. IMPORT LIBRARIES
+# ============================================================
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Visualization settings
+sns.set_style("whitegrid")
+sns.set_palette("Set2")
+
+# Display all columns
+pd.set_option("display.max_columns", None)
+
+# Display numbers with 2 decimal places
+pd.set_option("display.float_format", lambda x: f"{x:.2f}")
+
+
+# ============================================================
+# 2. LOAD THE DATASET
+# ============================================================
+
+# If train.csv is in the same folder as the notebook:
+df = pd.read_csv("train.csv")
+
+# Display first 5 rows
+print("FIRST 5 ROWS")
+print("=" * 60)
+display(df.head())
+
+
+# ============================================================
+# 3. BASIC INFORMATION ABOUT THE DATASET
+# ============================================================
+
+print("\nDATASET SHAPE")
+print("=" * 60)
+print("Rows:", df.shape[0])
+print("Columns:", df.shape[1])
+
+print("\nCOLUMN NAMES")
+print("=" * 60)
+print(df.columns.tolist())
+
+print("\nDATA TYPES AND INFORMATION")
+print("=" * 60)
+df.info()
+
+
+# ============================================================
+# 4. STATISTICAL SUMMARY
+# ============================================================
+
+print("\nNUMERICAL STATISTICAL SUMMARY")
+print("=" * 60)
+display(df.describe())
+
+print("\nCATEGORICAL STATISTICAL SUMMARY")
+print("=" * 60)
+display(df.describe(include="object"))
+
+
+# ============================================================
+# 5. CHECK MISSING VALUES
+# ============================================================
+
+print("\nMISSING VALUES")
+print("=" * 60)
+
+missing_values = df.isnull().sum()
+
+missing_percentage = (df.isnull().sum() / len(df)) * 100
+
+missing_summary = pd.DataFrame({
+    "Missing Values": missing_values,
+    "Percentage": missing_percentage
+})
+
+missing_summary = missing_summary.sort_values(
+    by="Missing Values",
+    ascending=False
+)
+
+display(missing_summary)
+
+
+# ============================================================
+# 6. VISUALIZE MISSING VALUES
+# ============================================================
+
+plt.figure(figsize=(10, 6))
+
+sns.heatmap(
+    df.isnull(),
+    cbar=False,
+    yticklabels=False
+)
+
+plt.title("Missing Values in Titanic Dataset")
+plt.xlabel("Columns")
+plt.ylabel("Rows")
+
+plt.show()
+
+
+# ============================================================
+# 7. CHECK DUPLICATE ROWS
+# ============================================================
+
+print("\nDUPLICATE ROWS")
+print("=" * 60)
+
+duplicate_count = df.duplicated().sum()
+
+print("Number of duplicate rows:", duplicate_count)
+
+
+# ============================================================
+# 8. REMOVE DUPLICATES
+# ============================================================
+
+df = df.drop_duplicates()
+
+print("\nDataset shape after removing duplicates:")
+print(df.shape)
+
+
+# ============================================================
+# 9. DATA CLEANING
+# ============================================================
+
+# ------------------------------------------------------------
+# 9.1 Handle missing Age values
+# ------------------------------------------------------------
+
+print("\nMissing Age before cleaning:", df["Age"].isnull().sum())
+
+age_median = df["Age"].median()
+
+df["Age"] = df["Age"].fillna(age_median)
+
+print("Missing Age after cleaning:", df["Age"].isnull().sum())
+
+
+# ------------------------------------------------------------
+# 9.2 Handle missing Embarked values
+# ------------------------------------------------------------
+
+print("\nMissing Embarked before cleaning:", df["Embarked"].isnull().sum())
+
+embarked_mode = df["Embarked"].mode()[0]
+
+df["Embarked"] = df["Embarked"].fillna(embarked_mode)
+
+print("Missing Embarked after cleaning:", df["Embarked"].isnull().sum())
+
+
+# ------------------------------------------------------------
+# 9.3 Handle Cabin
+# ------------------------------------------------------------
+
+# Cabin has many missing values.
+# Instead of deleting the information completely,
+# create a new column indicating whether cabin information exists.
+
+df["CabinKnown"] = df["Cabin"].notna().astype(int)
+
+print("\nCabinKnown distribution:")
+print(df["CabinKnown"].value_counts())
+
+
+# ============================================================
+# 10. FEATURE ENGINEERING
+# ============================================================
+
+# ------------------------------------------------------------
+# 10.1 Create FamilySize
+# ------------------------------------------------------------
+
+df["FamilySize"] = df["SibSp"] + df["Parch"] + 1
+
+
+# ------------------------------------------------------------
+# 10.2 Create FamilyCategory
+# ------------------------------------------------------------
+
+def family_category(size):
+
+    if size == 1:
+        return "Alone"
+
+    elif size <= 4:
+        return "Small"
+
+    else:
+        return "Large"
+
+
+df["FamilyCategory"] = df["FamilySize"].apply(family_category)
+
+
+# ------------------------------------------------------------
+# 10.3 Create AgeGroup
+# ------------------------------------------------------------
+
+df["AgeGroup"] = pd.cut(
+    df["Age"],
+    bins=[0, 12, 18, 35, 60, 100],
+    labels=[
+        "Child",
+        "Teenager",
+        "Young Adult",
+        "Adult",
+        "Senior"
+    ]
+)
+
+
+# Display new columns
+
+print("\nNEW FEATURES")
+print("=" * 60)
+
+display(
+    df[
+        [
+            "Age",
+            "SibSp",
+            "Parch",
+            "FamilySize",
+            "FamilyCategory",
+            "AgeGroup",
+            "CabinKnown"
+        ]
+    ].head(10)
+)
+
+
+# ============================================================
+# 11. CHECK DATA AFTER CLEANING
+# ============================================================
+
+print("\nMISSING VALUES AFTER CLEANING")
+print("=" * 60)
+
+print(df.isnull().sum())
+
+
+# ============================================================
+# 12. SURVIVAL DISTRIBUTION
+# ============================================================
+
+plt.figure(figsize=(8, 5))
+
+sns.countplot(
+    data=df,
+    x="Survived"
+)
+
+plt.title("Titanic Passenger Survival Distribution")
+plt.xlabel("Survived (0 = No, 1 = Yes)")
+plt.ylabel("Number of Passengers")
+
+plt.show()
+
+
+# Calculate survival rate
+
+survival_rate = df["Survived"].mean() * 100
+
+print("\nOVERALL SURVIVAL RATE")
+print("=" * 60)
+
+print(f"Survival Rate: {survival_rate:.2f}%")
+
+
+# ============================================================
+# 13. SURVIVAL COUNT AND PERCENTAGE
+# ============================================================
+
+survival_counts = df["Survived"].value_counts()
+
+survival_percentages = (
+    df["Survived"]
+    .value_counts(normalize=True)
+    .mul(100)
+)
+
+survival_table = pd.DataFrame({
+    "Count": survival_counts,
+    "Percentage": survival_percentages.round(2)
+})
+
+print("\nSURVIVAL SUMMARY")
+print("=" * 60)
+
+display(survival_table)
+
+
+# ============================================================
+# 14. SURVIVAL BY GENDER
+# ============================================================
+
+plt.figure(figsize=(8, 5))
+
+sns.countplot(
+    data=df,
+    x="Sex",
+    hue="Survived"
+)
+
+plt.title("Survival by Gender")
+plt.xlabel("Gender")
+plt.ylabel("Number of Passengers")
+
+plt.show()
+
+
+# Survival rate by gender
+
+gender_survival = (
+    df.groupby("Sex")["Survived"]
+    .mean()
+    .mul(100)
+    .round(2)
+)
+
+print("\nSURVIVAL RATE BY GENDER")
+print("=" * 60)
+
+display(gender_survival)
+
+
+# Bar chart for survival rate
+
+plt.figure(figsize=(8, 5))
+
+sns.barplot(
+    data=df,
+    x="Sex",
+    y="Survived"
+)
+
+plt.title("Survival Rate by Gender")
+plt.xlabel("Gender")
+plt.ylabel("Survival Rate")
+
+plt.show()
+
+
+# ============================================================
+# 15. SURVIVAL BY PASSENGER CLASS
+# ============================================================
+
+plt.figure(figsize=(8, 5))
+
+sns.countplot(
+    data=df,
+    x="Pclass",
+    hue="Survived"
+)
+
+plt.title("Survival by Passenger Class")
+plt.xlabel("Passenger Class")
+plt.ylabel("Number of Passengers")
+
+plt.show()
+
+
+# Survival rate by class
+
+class_survival = (
+    df.groupby("Pclass")["Survived"]
+    .mean()
+    .mul(100)
+    .round(2)
+)
+
+print("\nSURVIVAL RATE BY PASSENGER CLASS")
+print("=" * 60)
+
+display(class_survival)
+
+
+# Bar chart
+
+plt.figure(figsize=(8, 5))
+
+sns.barplot(
+    data=df,
+    x="Pclass",
+    y="Survived"
+)
+
+plt.title("Survival Rate by Passenger Class")
+plt.xlabel("Passenger Class")
+plt.ylabel("Survival Rate")
+
+plt.show()
+
+
+# ============================================================
+# 16. GENDER + PASSENGER CLASS
+# ============================================================
+
+plt.figure(figsize=(9, 6))
+
+sns.barplot(
+    data=df,
+    x="Pclass",
+    y="Survived",
+    hue="Sex"
+)
+
+plt.title("Survival Rate by Passenger Class and Gender")
+plt.xlabel("Passenger Class")
+plt.ylabel("Survival Rate")
+
+plt.show()
+
+
+# Detailed table
+
+gender_class_survival = (
+    df.groupby(["Sex", "Pclass"])["Survived"]
+    .mean()
+    .mul(100)
+    .round(2)
+)
+
+print("\nSURVIVAL RATE BY GENDER AND CLASS")
+print("=" * 60)
+
+display(gender_class_survival)
+
+
+# ============================================================
+# 17. AGE DISTRIBUTION
+# ============================================================
+
+plt.figure(figsize=(10, 6))
+
+sns.histplot(
+    data=df,
+    x="Age",
+    bins=30,
+    kde=True
+)
+
+plt.title("Age Distribution of Titanic Passengers")
+plt.xlabel("Age")
+plt.ylabel("Number of Passengers")
+
+plt.show()
+
+
+# ============================================================
+# 18. AGE DISTRIBUTION BY SURVIVAL
+# ============================================================
+
+plt.figure(figsize=(10, 6))
+
+sns.histplot(
+    data=df,
+    x="Age",
+    hue="Survived",
+    bins=30,
+    kde=True
+)
+
+plt.title("Age Distribution by Survival")
+plt.xlabel("Age")
+plt.ylabel("Number of Passengers")
+
+plt.show()
+
+
+# ============================================================
+# 19. AGE VS SURVIVAL - BOXPLOT
+# ============================================================
+
+plt.figure(figsize=(8, 6))
+
+sns.boxplot(
+    data=df,
+    x="Survived",
+    y="Age"
+)
+
+plt.title("Age Distribution by Survival")
+plt.xlabel("Survived (0 = No, 1 = Yes)")
+plt.ylabel("Age")
+
+plt.show()
+
+
+# Average age by survival
+
+average_age = (
+    df.groupby("Survived")["Age"]
+    .mean()
+    .round(2)
+)
+
+print("\nAVERAGE AGE BY SURVIVAL")
+print("=" * 60)
+
+display(average_age)
+
+
+# ============================================================
+# 20. SURVIVAL BY AGE GROUP
+# ============================================================
+
+age_group_survival = (
+    df.groupby("AgeGroup", observed=True)["Survived"]
+    .mean()
+    .mul(100)
+    .round(2)
+)
+
+print("\nSURVIVAL RATE BY AGE GROUP")
+print("=" * 60)
+
+display(age_group_survival)
+
+
+plt.figure(figsize=(10, 6))
+
+sns.barplot(
+    data=df,
+    x="AgeGroup",
+    y="Survived"
+)
+
+plt.title("Survival Rate by Age Group")
+plt.xlabel("Age Group")
+plt.ylabel("Survival Rate")
+
+plt.show()
+
+
+# ============================================================
+# 21. FARE DISTRIBUTION
+# ============================================================
+
+plt.figure(figsize=(10, 6))
+
+sns.histplot(
+    data=df,
+    x="Fare",
+    bins=30,
+    kde=True
+)
+
+plt.title("Fare Distribution")
+plt.xlabel("Fare")
+plt.ylabel("Number of Passengers")
+
+plt.show()
+
+
+# ============================================================
+# 22. FARE VS SURVIVAL
+# ============================================================
+
+plt.figure(figsize=(8, 6))
+
+sns.boxplot(
+    data=df,
+    x="Survived",
+    y="Fare"
+)
+
+plt.title("Fare Distribution by Survival")
+plt.xlabel("Survived (0 = No, 1 = Yes)")
+plt.ylabel("Fare")
+
+plt.show()
+
+
+# Average fare
+
+average_fare = (
+    df.groupby("Survived")["Fare"]
+    .mean()
+    .round(2)
+)
+
+print("\nAVERAGE FARE BY SURVIVAL")
+print("=" * 60)
+
+display(average_fare)
+
+
+# ============================================================
+# 23. FAMILY SIZE ANALYSIS
+# ============================================================
+
+plt.figure(figsize=(10, 6))
+
+sns.barplot(
+    data=df,
+    x="FamilySize",
+    y="Survived"
+)
+
+plt.title("Survival Rate by Family Size")
+plt.xlabel("Family Size")
+plt.ylabel("Survival Rate")
+
+plt.show()
+
+
+# ============================================================
+# 24. FAMILY CATEGORY ANALYSIS
+# ============================================================
+
+family_survival = (
+    df.groupby("FamilyCategory")["Survived"]
+    .mean()
+    .mul(100)
+    .round(2)
+)
+
+print("\nSURVIVAL RATE BY FAMILY CATEGORY")
+print("=" * 60)
+
+display(family_survival)
+
+
+plt.figure(figsize=(8, 5))
+
+sns.barplot(
+    data=df,
+    x="FamilyCategory",
+    y="Survived"
+)
+
+plt.title("Survival Rate by Family Category")
+plt.xlabel("Family Category")
+plt.ylabel("Survival Rate")
+
+plt.show()
+
+
+# ============================================================
+# 25. SIBLINGS / SPOUSES VS SURVIVAL
+# ============================================================
+
+plt.figure(figsize=(9, 5))
+
+sns.barplot(
+    data=df,
+    x="SibSp",
+    y="Survived"
+)
+
+plt.title("Survival Rate by Number of Siblings/Spouses")
+plt.xlabel("Number of Siblings/Spouses")
+plt.ylabel("Survival Rate")
+
+plt.show()
+
+
+# ============================================================
+# 26. PARENTS / CHILDREN VS SURVIVAL
+# ============================================================
+
+plt.figure(figsize=(9, 5))
+
+sns.barplot(
+    data=df,
+    x="Parch",
+    y="Survived"
+)
+
+plt.title("Survival Rate by Number of Parents/Children")
+plt.xlabel("Number of Parents/Children")
+plt.ylabel("Survival Rate")
+
+plt.show()
+
+
+# ============================================================
+# 27. EMBARKATION PORT VS SURVIVAL
+# ============================================================
+
+plt.figure(figsize=(8, 5))
+
+sns.countplot(
+    data=df,
+    x="Embarked",
+    hue="Survived"
+)
+
+plt.title("Survival by Embarkation Port")
+plt.xlabel("Port of Embarkation")
+plt.ylabel("Number of Passengers")
+
+plt.show()
+
+
+# Survival rate
+
+embarked_survival = (
+    df.groupby("Embarked")["Survived"]
+    .mean()
+    .mul(100)
+    .round(2)
+)
+
+print("\nSURVIVAL RATE BY EMBARKATION PORT")
+print("=" * 60)
+
+display(embarked_survival)
+
+
+# ============================================================
+# 28. CABIN INFORMATION VS SURVIVAL
+# ============================================================
+
+cabin_survival = (
+    df.groupby("CabinKnown")["Survived"]
+    .mean()
+    .mul(100)
+    .round(2)
+)
+
+print("\nSURVIVAL RATE BY CABIN INFORMATION")
+print("=" * 60)
+
+display(cabin_survival)
+
+
+plt.figure(figsize=(8, 5))
+
+sns.barplot(
+    data=df,
+    x="CabinKnown",
+    y="Survived"
+)
+
+plt.title("Survival Rate Based on Cabin Information")
+plt.xlabel("Cabin Information (0 = Missing, 1 = Available)")
+plt.ylabel("Survival Rate")
+
+plt.show()
+
+
+# ============================================================
+# 29. CROSS-TABULATION
+# ============================================================
+
+print("\nSURVIVAL BY GENDER")
+print("=" * 60)
+
+gender_crosstab = pd.crosstab(
+    df["Sex"],
+    df["Survived"]
+)
+
+display(gender_crosstab)
+
+
+print("\nSURVIVAL BY CLASS")
+print("=" * 60)
+
+class_crosstab = pd.crosstab(
+    df["Pclass"],
+    df["Survived"]
+)
+
+display(class_crosstab)
+
+
+# ============================================================
+# 30. NORMALIZED CROSS-TABULATION
+# ============================================================
+
+print("\nSURVIVAL PERCENTAGE BY GENDER")
+print("=" * 60)
+
+gender_percentage = pd.crosstab(
+    df["Sex"],
+    df["Survived"],
+    normalize="index"
+) * 100
+
+display(gender_percentage.round(2))
+
+
+print("\nSURVIVAL PERCENTAGE BY CLASS")
+print("=" * 60)
+
+class_percentage = pd.crosstab(
+    df["Pclass"],
+    df["Survived"],
+    normalize="index"
+) * 100
+
+display(class_percentage.round(2))
+
+
+# ============================================================
+# 31. CORRELATION ANALYSIS
+# ============================================================
+
+numeric_columns = [
+    "Survived",
+    "Pclass",
+    "Age",
+    "SibSp",
+    "Parch",
+    "Fare",
+    "FamilySize",
+    "CabinKnown"
+]
+
+correlation = df[numeric_columns].corr()
+
+print("\nCORRELATION MATRIX")
+print("=" * 60)
+
+display(correlation.round(2))
+
+
+# ============================================================
+# 32. CORRELATION HEATMAP
+# ============================================================
+
+plt.figure(figsize=(11, 8))
+
+sns.heatmap(
+    correlation,
+    annot=True,
+    fmt=".2f",
+    cmap="coolwarm",
+    linewidths=0.5
+)
+
+plt.title("Correlation Matrix of Numerical Variables")
+
+plt.show()
+
+
+# ============================================================
+# 33. PAIRPLOT
+# ============================================================
+
+pairplot_columns = [
+    "Survived",
+    "Pclass",
+    "Age",
+    "Fare",
+    "FamilySize"
+]
+
+sns.pairplot(
+    df[pairplot_columns],
+    hue="Survived",
+    diag_kind="hist"
+)
+
+plt.suptitle(
+    "Pairwise Relationships in Titanic Dataset",
+    y=1.02
+)
+
+plt.show()
+
+
+# ============================================================
+# 34. FINAL SUMMARY TABLE
+# ============================================================
+
+print("\n")
+print("=" * 70)
+print("FINAL TITANIC EDA SUMMARY")
+print("=" * 70)
+
+print(
+    f"\nOverall Survival Rate: "
+    f"{df['Survived'].mean() * 100:.2f}%"
+)
+
+print("\nSurvival Rate by Gender:")
+display(
+    (df.groupby("Sex")["Survived"].mean() * 100)
+    .round(2)
+    .to_frame("Survival Rate (%)")
+)
+
+print("\nSurvival Rate by Passenger Class:")
+display(
+    (df.groupby("Pclass")["Survived"].mean() * 100)
+    .round(2)
+    .to_frame("Survival Rate (%)")
+)
+
+print("\nSurvival Rate by Age Group:")
+display(
+    (df.groupby("AgeGroup", observed=True)["Survived"].mean() * 100)
+    .round(2)
+    .to_frame("Survival Rate (%)")
+)
+
+print("\nSurvival Rate by Family Category:")
+display(
+    (df.groupby("FamilyCategory")["Survived"].mean() * 100)
+    .round(2)
+    .to_frame("Survival Rate (%)")
+)
+
+
+# ============================================================
+# 35. AUTOMATIC KEY FINDINGS
+# ============================================================
+
+print("\n")
+print("=" * 70)
+print("KEY FINDINGS")
+print("=" * 70)
+
+# Highest gender survival
+highest_gender = (
+    df.groupby("Sex")["Survived"]
+    .mean()
+    .idxmax()
+)
+
+highest_gender_rate = (
+    df.groupby("Sex")["Survived"]
+    .mean()
+    .max() * 100
+)
+
+print(
+    f"\n1. Gender: {highest_gender} passengers had the "
+    f"highest survival rate ({highest_gender_rate:.2f}%)."
+)
+
+
+# Highest class survival
+highest_class = (
+    df.groupby("Pclass")["Survived"]
+    .mean()
+    .idxmax()
+)
+
+highest_class_rate = (
+    df.groupby("Pclass")["Survived"]
+    .mean()
+    .max() * 100
+)
+
+print(
+    f"2. Passenger Class: Class {highest_class} had the "
+    f"highest survival rate ({highest_class_rate:.2f}%)."
+)
+
+
+# Highest age group
+highest_age_group = (
+    df.groupby("AgeGroup", observed=True)["Survived"]
+    .mean()
+    .idxmax()
+)
+
+highest_age_rate = (
+    df.groupby("AgeGroup", observed=True)["Survived"]
+    .mean()
+    .max() * 100
+)
+
+print(
+    f"3. Age Group: {highest_age_group} had the "
+    f"highest survival rate ({highest_age_rate:.2f}%)."
+)
+
+
+# Highest family category
+highest_family = (
+    df.groupby("FamilyCategory")["Survived"]
+    .mean()
+    .idxmax()
+)
+
+highest_family_rate = (
+    df.groupby("FamilyCategory")["Survived"]
+    .mean()
+    .max() * 100
+)
+
+print(
+    f"4. Family Category: {highest_family} had the "
+    f"highest survival rate ({highest_family_rate:.2f}%)."
+)
+
+
+# Fare comparison
+survivor_fare = df.loc[df["Survived"] == 1, "Fare"].mean()
+non_survivor_fare = df.loc[df["Survived"] == 0, "Fare"].mean()
+
+print(
+    f"5. Average Fare: Survivors paid approximately "
+    f"{survivor_fare:.2f}, compared with "
+    f"{non_survivor_fare:.2f} for non-survivors."
+)
+
+
+# ============================================================
+# 36. FINAL CONCLUSION
+# ============================================================
+
+print("\n")
+print("=" * 70)
+print("FINAL CONCLUSION")
+print("=" * 70)
+
+print("""
+The Titanic dataset was cleaned and analyzed using Python, Pandas,
+Matplotlib, and Seaborn.
+
+The analysis identified several important patterns in passenger survival.
+
+1. Gender had a strong relationship with survival. Female passengers
+   generally had a much higher survival rate than male passengers.
+
+2. Passenger class was strongly associated with survival. First-class
+   passengers generally had better survival outcomes than passengers
+   in second and third class.
+
+3. Gender and passenger class together revealed an even stronger
+   relationship with survival.
+
+4. Passengers who paid higher fares generally had higher survival
+   rates. This is partly related to differences in passenger class.
+
+5. Age showed a more complex relationship with survival, with
+   different age groups having different survival rates.
+
+6. Family size also showed differences in survival rates, suggesting
+   that travelling alone or with family may have influenced outcomes.
+
+7. Missing values were handled using appropriate techniques,
+   including median imputation for Age and mode imputation for
+   Embarked.
+
+8. New features such as FamilySize, FamilyCategory, AgeGroup,
+   and CabinKnown were created to improve the analysis.
+
+Overall, the Titanic dataset demonstrates how data cleaning,
+exploratory data analysis, visualization, feature engineering,
+and correlation analysis can be used to identify meaningful
+patterns in real-world data.
+
+It is important to remember that correlation represents an
+association between variables and does not necessarily prove
+causation.
+""")
+
+
+# ============================================================
+# 37. SAVE CLEANED DATASET
+# ============================================================
+
+# Save the cleaned dataset for future use
+
+df.to_csv(
+    "titanic_cleaned.csv",
+    index=False
+)
+
+print("\nCleaned dataset saved as: titanic_cleaned.csv")
+
+
+# ============================================================
+# END OF PROJECT
+# ============================================================
